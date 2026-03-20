@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAULTA — Accept Crypto. Receive Fiat.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  // EMAILJS SETUP — replace these three values:
+  // 1. YOUR_PUBLIC_KEY  → EmailJS dashboard → Account → Public Key
+  // 2. YOUR_SERVICE_ID  → EmailJS dashboard → Email Services → Service ID
+  // 3. YOUR_TEMPLATE_ID → EmailJS dashboard → Email Templates → Template ID
+  const EMAILJS_PUBLIC_KEY = 'YOUR_PUBLIC_KEY';
+  const EMAILJS_SERVICE_ID = 'YOUR_SERVICE_ID';
+  const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';
+</script>
+<style>
+  :root {
+    --obsidian: #0a0a0a;
+    --obsidian-2: #111111;
+    --obsidian-3: #1a1a1a;
+    --obsidian-4: #222222;
+    --champagne: #c9a96e;
+    --champagne-light: #e8d5b0;
+    --champagne-dim: #8a6f45;
+    --white: #f5f2ee;
+    --white-dim: rgba(245,242,238,0.55);
+    --white-faint: rgba(245,242,238,0.08);
+    --gold-line: rgba(201,169,110,0.25);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--obsidian);
+    color: var(--white);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 60px;
+    background: linear-gradient(to bottom, rgba(10,10,10,0.98) 0%, transparent 100%);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.4s, background 0.4s;
+  }
+  nav.scrolled {
+    background: rgba(10,10,10,0.97);
+    border-bottom-color: var(--gold-line);
+    backdrop-filter: blur(12px);
+  }
+
+  .wordmark {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 26px;
+    letter-spacing: 0.35em;
+    color: var(--champagne);
+    text-decoration: none;
+  }
+  .wordmark span { color: var(--white); }
+
+  .nav-links {
+    display: flex;
+    gap: 40px;
+    list-style: none;
+  }
+  .nav-links a {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--champagne); }
+
+  .nav-cta {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--obsidian);
+    background: var(--champagne);
+    padding: 11px 24px;
+    text-decoration: none;
+    transition: background 0.3s, transform 0.2s;
+  }
+  .nav-cta:hover { background: var(--champagne-light); transform: translateY(-1px); }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 160px 60px 100px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 50%, rgba(201,169,110,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 20% 80%, rgba(201,169,110,0.04) 0%, transparent 60%);
+  }
+
+  .hero-line {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 58%;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent 0%, var(--gold-line) 30%, var(--gold-line) 70%, transparent 100%);
+  }
+
+  .hero-tag {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    margin-bottom: 36px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    animation: fadeUp 1s ease both;
+  }
+  .hero-tag::before {
+    content: '';
+    width: 40px; height: 1px;
+    background: var(--champagne);
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(52px, 7vw, 96px);
+    line-height: 1.0;
+    letter-spacing: -0.01em;
+    max-width: 800px;
+    animation: fadeUp 1s 0.15s ease both;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--champagne);
+  }
+
+  .hero-sub {
+    margin-top: 36px;
+    font-size: 13px;
+    line-height: 2;
+    letter-spacing: 0.05em;
+    color: var(--white-dim);
+    max-width: 480px;
+    animation: fadeUp 1s 0.3s ease both;
+  }
+
+  .hero-actions {
+    margin-top: 52px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    animation: fadeUp 1s 0.45s ease both;
+  }
+
+  .btn-primary {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--obsidian);
+    background: var(--champagne);
+    padding: 16px 36px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s, transform 0.2s;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: var(--champagne-light); transform: translateY(-2px); }
+
+  .btn-ghost {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+    background: transparent;
+    padding: 16px 36px;
+    text-decoration: none;
+    border: 1px solid var(--gold-line);
+    cursor: pointer;
+    transition: border-color 0.3s, color 0.3s;
+    display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--champagne); color: var(--champagne); }
+
+  .hero-stats {
+    position: absolute;
+    right: 60px;
+    bottom: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    animation: fadeUp 1s 0.6s ease both;
+  }
+  .stat { text-align: right; }
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 36px;
+    font-weight: 300;
+    color: var(--champagne);
+    display: block;
+  }
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+  }
+
+  /* SECTIONS COMMON */
+  section { position: relative; }
+
+  .section-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 120px 60px;
+  }
+
+  .section-tag {
+    font-size: 9px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .section-tag::before {
+    content: '';
+    width: 28px; height: 1px;
+    background: var(--champagne);
+  }
+
+  h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(36px, 4vw, 58px);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  h2 em { font-style: italic; color: var(--champagne); }
+
+  /* HOW IT WORKS */
+  #how {
+    background: var(--obsidian-2);
+    border-top: 1px solid var(--gold-line);
+    border-bottom: 1px solid var(--gold-line);
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    margin-top: 72px;
+    background: var(--gold-line);
+  }
+  .step {
+    background: var(--obsidian-2);
+    padding: 48px 36px;
+    position: relative;
+    transition: background 0.3s;
+  }
+  .step:hover { background: var(--obsidian-3); }
+
+  .step-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 64px;
+    font-weight: 300;
+    color: var(--white-faint);
+    line-height: 1;
+    margin-bottom: 24px;
+    display: block;
+  }
+  .step-title {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    margin-bottom: 14px;
+    display: block;
+  }
+  .step-body {
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--white-dim);
+  }
+
+  /* BUSINESS CASES */
+  #cases { background: var(--obsidian); }
+
+  .cases-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin-top: 72px;
+    background: var(--gold-line);
+  }
+
+  .case-card {
+    background: var(--obsidian);
+    padding: 52px 40px;
+    transition: background 0.4s;
+    position: relative;
+    overflow: hidden;
+  }
+  .case-card::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--champagne);
+    transform: scaleX(0);
+    transition: transform 0.4s;
+    transform-origin: left;
+  }
+  .case-card:hover { background: var(--obsidian-3); }
+  .case-card:hover::before { transform: scaleX(1); }
+
+  .case-icon {
+    font-size: 28px;
+    margin-bottom: 24px;
+    display: block;
+  }
+  .case-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 300;
+    color: var(--white);
+    margin-bottom: 16px;
+    letter-spacing: 0.02em;
+  }
+  .case-body {
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--white-dim);
+    margin-bottom: 28px;
+  }
+  .case-scenario {
+    border-top: 1px solid var(--gold-line);
+    padding-top: 24px;
+  }
+  .case-scenario-label {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    margin-bottom: 10px;
+    display: block;
+  }
+  .case-scenario-text {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--white-dim);
+    font-style: italic;
+  }
+
+  /* ABOUT */
+  #about {
+    background: var(--obsidian-2);
+    border-top: 1px solid var(--gold-line);
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 100px;
+    align-items: center;
+    margin-top: 64px;
+  }
+
+  .about-body {
+    font-size: 13px;
+    line-height: 2.1;
+    color: var(--white-dim);
+  }
+  .about-body p + p { margin-top: 20px; }
+
+  .about-pillars {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: var(--gold-line);
+  }
+  .pillar {
+    background: var(--obsidian-2);
+    padding: 28px 32px;
+    transition: background 0.3s;
+  }
+  .pillar:hover { background: var(--obsidian-3); }
+  .pillar-title {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    margin-bottom: 8px;
+    display: block;
+  }
+  .pillar-body {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--white-dim);
+  }
+
+  /* WAITLIST */
+  #waitlist {
+    background: var(--obsidian);
+    border-top: 1px solid var(--gold-line);
+    text-align: center;
+  }
+
+  .waitlist-inner {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 120px 60px;
+  }
+
+  .waitlist-form {
+    margin-top: 52px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .form-row { display: flex; gap: 16px; }
+
+  input, textarea, select {
+    background: var(--obsidian-3);
+    border: 1px solid var(--gold-line);
+    color: var(--white);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 16px 20px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.3s;
+    -webkit-appearance: none;
+  }
+  input::placeholder, textarea::placeholder { color: rgba(245,242,238,0.3); }
+  input:focus, textarea:focus, select:focus { border-color: var(--champagne); }
+  select { cursor: pointer; }
+  select option { background: var(--obsidian-3); }
+  textarea { resize: vertical; min-height: 100px; }
+
+  .form-note {
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    color: var(--white-dim);
+    margin-top: 8px;
+  }
+
+  /* CONTACT */
+  #contact {
+    background: var(--obsidian-2);
+    border-top: 1px solid var(--gold-line);
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 100px;
+    align-items: start;
+  }
+
+  .contact-info h2 { margin-bottom: 28px; }
+  .contact-info p {
+    font-size: 13px;
+    line-height: 2;
+    color: var(--white-dim);
+    margin-bottom: 40px;
+  }
+  .contact-detail {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+    margin-bottom: 10px;
+    display: block;
+  }
+  .contact-detail strong {
+    color: var(--champagne);
+    font-weight: 400;
+  }
+
+  .contact-form { display: flex; flex-direction: column; gap: 16px; }
+
+  /* TERMS */
+  #terms { background: var(--obsidian); border-top: 1px solid var(--gold-line); }
+
+  .terms-body {
+    margin-top: 52px;
+    font-size: 12px;
+    line-height: 2;
+    color: var(--white-dim);
+    max-width: 800px;
+  }
+  .terms-body h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 300;
+    color: var(--champagne);
+    margin: 36px 0 12px;
+    letter-spacing: 0.05em;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--obsidian);
+    border-top: 1px solid var(--gold-line);
+    padding: 48px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-copy {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--white-dim);
+  }
+  .footer-links { display: flex; gap: 32px; }
+  .footer-links a {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .footer-links a:hover { color: var(--champagne); }
+
+  /* DIVIDER */
+  .gold-divider {
+    width: 48px; height: 1px;
+    background: var(--champagne);
+    margin: 32px 0;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* SUCCESS STATE */
+  .form-success {
+    display: none;
+    text-align: center;
+    padding: 40px;
+    border: 1px solid var(--gold-line);
+  }
+  .form-success.show { display: block; }
+  .form-success p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--champagne);
+  }
+
+  /* SCROLL INDICATOR */
+  .scroll-line {
+    position: absolute;
+    bottom: 40px;
+    left: 60px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--white-dim);
+    animation: fadeUp 1s 1s ease both;
+  }
+  .scroll-line::before {
+    content: '';
+    width: 1px;
+    height: 48px;
+    background: linear-gradient(to bottom, transparent, var(--champagne));
+    animation: scrollPulse 2s ease infinite;
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  /* FOUNDING BADGE */
+  .founding-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(201,169,110,0.1);
+    border: 1px solid var(--gold-line);
+    padding: 8px 16px;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    margin-bottom: 28px;
+    animation: fadeUp 0.8s ease both;
+  }
+  .founding-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--champagne);
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  /* TAGLINE TICKER */
+  .tagline-ticker {
+    background: var(--champagne);
+    padding: 14px 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ticker-track {
+    display: inline-block;
+    animation: ticker 28s linear infinite;
+  }
+  .ticker-track span {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--obsidian);
+    font-weight: 500;
+    padding: 0 48px;
+  }
+  .ticker-track span::after {
+    content: '◆';
+    margin-left: 48px;
+    opacity: 0.4;
+  }
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* DIALOG / SCENARIO CALLOUT */
+  .dialog-box {
+    background: var(--obsidian-3);
+    border: 1px solid var(--gold-line);
+    border-left: 3px solid var(--champagne);
+    padding: 28px 32px;
+    margin: 52px 0 0;
+  }
+  .dialog-label {
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    margin-bottom: 20px;
+    display: block;
+  }
+  .dialog-line {
+    font-size: 12px;
+    line-height: 2;
+    color: var(--white-dim);
+    margin-bottom: 6px;
+    display: flex;
+    gap: 12px;
+  }
+  .dialog-line strong {
+    color: var(--white);
+    font-weight: 500;
+    min-width: 60px;
+    flex-shrink: 0;
+  }
+  .dialog-line.lost { color: rgba(245,242,238,0.3); font-style: italic; }
+
+  /* PRICING SECTION */
+  #pricing {
+    background: var(--obsidian-2);
+    border-top: 1px solid var(--gold-line);
+  }
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--gold-line);
+    margin-top: 64px;
+  }
+  .pricing-card {
+    background: var(--obsidian-2);
+    padding: 52px 44px;
+    transition: background 0.3s;
+  }
+  .pricing-card:hover { background: var(--obsidian-3); }
+  .pricing-card.featured {
+    background: var(--obsidian-3);
+    position: relative;
+  }
+  .pricing-card.featured::before {
+    content: 'Most Popular';
+    position: absolute;
+    top: 24px; right: 24px;
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--obsidian);
+    background: var(--champagne);
+    padding: 5px 12px;
+  }
+  .pricing-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--white);
+    margin-bottom: 8px;
+  }
+  .pricing-price {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 52px;
+    font-weight: 300;
+    color: var(--champagne);
+    line-height: 1;
+    margin: 20px 0 8px;
+  }
+  .pricing-price sup {
+    font-size: 22px;
+    vertical-align: super;
+    margin-right: 4px;
+  }
+  .pricing-price sub {
+    font-size: 14px;
+    color: var(--white-dim);
+    vertical-align: baseline;
+  }
+  .pricing-desc {
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--white-dim);
+    margin: 16px 0 32px;
+  }
+  .pricing-cta-note {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--champagne);
+    margin-top: 20px;
+    font-style: italic;
+  }
+  .pricing-features {
+    list-style: none;
+    margin-bottom: 32px;
+  }
+  .pricing-features li {
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--white-dim);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--white-faint);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pricing-features li::before {
+    content: '—';
+    color: var(--champagne);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 900px) {
+    .pricing-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 20px 24px; }
+    .nav-links { display: none; }
+    #hero { padding: 120px 24px 80px; }
+    .hero-stats { right: 24px; bottom: 60px; }
+    .section-inner { padding: 80px 24px; }
+    .steps, .cases-grid { grid-template-columns: 1fr; }
+    .about-grid, .contact-grid { grid-template-columns: 1fr; gap: 48px; }
+    .form-row { flex-direction: column; }
+    .cases-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; gap: 20px; text-align: center; }
+    .hero-line { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a href="#hero" class="wordmark">VAULT<span>A</span></a>
+  <ul class="nav-links">
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#cases">Business Cases</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#terms">Terms</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#waitlist" class="nav-cta">Get Early Access</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-line"></div>
+
+  <div class="founding-badge">● Currently onboarding founding merchants</div>
+  <div class="hero-tag">Crypto Payments for Luxury Business</div>
+  <h1>Your clients pay in crypto.<br><em>You receive euros.</em></h1>
+  <p class="hero-sub">Vaulta is the invisible bridge between your high-net-worth clients and your business account. No wallets. No volatility. No headache. Just revenue you were leaving on the table.</p>
+
+  <div class="hero-actions">
+    <a href="#waitlist" class="btn-primary">Start Accepting Crypto</a>
+    <a href="#how" class="btn-ghost">See How It Works</a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat">
+      <span class="stat-num">T+1</span>
+      <span class="stat-label">Fiat Settlement</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">1%</span>
+      <span class="stat-label">Flat Fee</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">0</span>
+      <span class="stat-label">Crypto Knowledge Required</span>
+    </div>
+  </div>
+
+  <div class="scroll-line">Scroll</div>
+</section>
+
+<!-- TAGLINE TICKER -->
+<div class="tagline-ticker">
+  <div class="ticker-track">
+    <span>Your competitor down the street just started accepting crypto. Have you?</span>
+    <span>High-net-worth clients are paying in USDC. Are you ready to receive them?</span>
+    <span>Accept crypto today. Receive euros tomorrow.</span>
+    <span>Your competitor down the street just started accepting crypto. Have you?</span>
+    <span>High-net-worth clients are paying in USDC. Are you ready to receive them?</span>
+    <span>Accept crypto today. Receive euros tomorrow.</span>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-inner">
+    <div class="section-tag">Process</div>
+    <h2>Seamless from <em>transaction<br>to settlement</em></h2>
+
+    <div class="steps">
+      <div class="step reveal">
+        <span class="step-num">01</span>
+        <span class="step-title">You Onboard</span>
+        <p class="step-body">Sign up, complete a brief KYC verification, and integrate Vaulta into your booking or payment flow. Takes less than a day.</p>
+      </div>
+      <div class="step reveal">
+        <span class="step-num">02</span>
+        <span class="step-title">Client Pays</span>
+        <p class="step-body">Your client sees a wallet address or QR code at checkout. They send USDC, ETH, or BTC. The experience is frictionless on their end.</p>
+      </div>
+      <div class="step reveal">
+        <span class="step-num">03</span>
+        <span class="step-title">We Verify</span>
+        <p class="step-body">Every incoming transaction is screened against global sanctions lists in real time. Clean, compliant, documented — automatically.</p>
+      </div>
+      <div class="step reveal">
+        <span class="step-num">04</span>
+        <span class="step-title">You Receive Fiat</span>
+        <p class="step-body">EUR, USD, or AED lands in your business account by the next business day. A full invoice is generated for your accountant.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BUSINESS CASES -->
+<section id="cases">
+  <div class="section-inner">
+    <div class="section-tag">Business Cases</div>
+    <h2>Built for businesses<br>where <em>every booking counts</em></h2>
+
+    <div class="cases-grid">
+
+      <div class="case-card reveal">
+        <span class="case-icon">🏨</span>
+        <div class="case-title">Luxury Hotels & Villas</div>
+        <p class="case-body">Your concierge team handles requests from guests who keep their wealth in digital assets and simply prefer not to convert — especially when exchange rates are unfavorable or banking is slow.</p>
+        <div class="case-scenario">
+          <span class="case-scenario-label">Scenario</span>
+          <p class="case-scenario-text">A guest books a penthouse suite for 10 nights — €22,000. It's Friday afternoon. Banks are closed for the weekend and he'd rather not trigger a conversion at today's rate. He asks if crypto is accepted. With Vaulta: yes, always. EUR in your account Monday morning.</p>
+        </div>
+      </div>
+
+      <div class="case-card reveal">
+        <span class="case-icon">⛵</span>
+        <div class="case-title">Yacht & Superyacht Charters</div>
+        <p class="case-body">A significant share of high-net-worth charter clients hold a large portion of their liquid wealth in stablecoins. Paying from crypto avoids unnecessary bank fees, delays, and paperwork on their end.</p>
+        <div class="case-scenario">
+          <span class="case-scenario-label">Scenario</span>
+          <p class="case-scenario-text">A 7-day Adriatic charter, €85,000. The client holds USDC as his everyday liquidity — sending a SWIFT wire would mean a 3-day wait and correspondent fees on both ends. He pays via Vaulta in minutes. You settle next morning.</p>
+        </div>
+      </div>
+
+      <div class="case-card reveal">
+        <span class="case-icon">🏎</span>
+        <div class="case-title">Sports Car & Supercar Rentals</div>
+        <p class="case-body">Clients traveling internationally don't always want to use a local bank card or deal with foreign transaction limits. Crypto is borderless — it works the same whether they're landing in Mykonos or Monaco.</p>
+        <div class="case-scenario">
+          <span class="case-scenario-label">Scenario</span>
+          <p class="case-scenario-text">Weekend rental, €3,800. Client just landed, doesn't want to deal with card limits or pulling cash from an ATM on a Sunday. He has ETH. Your desk says yes. Your competitor's desk says "cash or card only." The choice made itself.</p>
+        </div>
+      </div>
+
+      <div class="case-card reveal">
+        <span class="case-icon">✈️</span>
+        <div class="case-title">Private Aviation</div>
+        <p class="case-body">Jet charters and empty legs are often booked on short notice. International wires take days. Crypto settles in minutes — which means the booking is confirmed before the slot disappears.</p>
+        <div class="case-scenario">
+          <span class="case-scenario-label">Scenario</span>
+          <p class="case-scenario-text">Last-minute empty leg, Dubai to Geneva, €34,000. The client wants it. You have the slot. But a wire won't clear before departure. He pays in USDC. You confirm within the hour. Flight departs on schedule.</p>
+        </div>
+      </div>
+
+      <div class="case-card reveal">
+        <span class="case-icon">💎</span>
+        <div class="case-title">Luxury Retail & Jewellery</div>
+        <p class="case-body">Watch collectors and jewellery buyers are increasingly crypto-native. They've built wealth in digital assets and don't see why a major purchase should require them to exit those positions unnecessarily.</p>
+        <div class="case-scenario">
+          <span class="case-scenario-label">Scenario</span>
+          <p class="case-scenario-text">A Patek Philippe, €39,000. The client has USDC sitting idle — converting it to fiat just to wire it back out feels pointless to him. You accept crypto. He buys today, not next week when his bank clears the transfer.</p>
+        </div>
+      </div>
+
+      <div class="case-card reveal">
+        <span class="case-icon">🏌️</span>
+        <div class="case-title">Private Members Clubs & Experiences</div>
+        <p class="case-body">Recurring membership payments from international clients often arrive late due to wire complexity. Crypto removes the banking friction entirely — and your members appreciate the option.</p>
+        <div class="case-scenario">
+          <span class="case-scenario-label">Scenario</span>
+          <p class="case-scenario-text">Annual membership renewal, €9,500. Member splits his time between three countries and doesn't maintain a large fiat balance anywhere. He prefers to pay from his stablecoin wallet. Renewal confirmed in 90 seconds. No chasing. No delays.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-inner">
+    <div class="section-tag">About Vaulta</div>
+    <h2>We built the bridge<br>so you <em>don't have to</em></h2>
+
+    <div class="about-grid">
+      <div class="about-body reveal">
+        <p>Vaulta was founded by a team with roots in fintech, DeFi, and enterprise sales. We watched high-value businesses lose clients — or handle payments awkwardly in cash — simply because they had no clean way to accept cryptocurrency.</p>
+        <p>We built the infrastructure so you don't need to understand blockchain, manage wallets, or worry about volatility. You run your business. We handle the conversion.</p>
+        <p>Every transaction is fully compliant, screened against global sanctions databases, and settled in fiat to your existing business account. Your accountant sees a normal payment. Your client sees a modern business.</p>
+        <div class="gold-divider"></div>
+        <p style="font-style: italic; font-family: 'Cormorant Garamond', serif; font-size: 18px; color: var(--white); line-height: 1.6;">The question is no longer whether your clients hold crypto.<br>It's whether you're ready to receive it.</p>
+      </div>
+
+      <div class="about-pillars reveal">
+        <div class="pillar">
+          <span class="pillar-title">Licensed Infrastructure</span>
+          <p class="pillar-body">Settlement powered by regulated payment infrastructure. Full compliance, licensing, and AML handled at the rails layer — not bolted on.</p>
+        </div>
+        <div class="pillar">
+          <span class="pillar-title">Real-Time Compliance</span>
+          <p class="pillar-body">Every incoming wallet is screened against global sanctions lists before settlement proceeds. Your business stays clean.</p>
+        </div>
+        <div class="pillar">
+          <span class="pillar-title">Fiat-Only Accounting</span>
+          <p class="pillar-body">You never touch crypto. Every transaction generates a fiat invoice in EUR, USD, or AED. Drop it straight into your accounts.</p>
+        </div>
+        <div class="pillar">
+          <span class="pillar-title">White-Glove Onboarding</span>
+          <p class="pillar-body">We integrate around your existing workflow. No technical team required. Most businesses are live within 24 hours.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DIALOG MOMENT -->
+<section style="background: var(--obsidian); border-top: 1px solid var(--gold-line);">
+  <div class="section-inner" style="padding-top: 80px; padding-bottom: 80px;">
+    <div style="max-width: 640px; margin: 0 auto; text-align: center;">
+      <div class="section-tag" style="justify-content: center;">Sound Familiar?</div>
+      <h2>The conversation<br>you <em>can't afford</em> to keep having</h2>
+      <div class="dialog-box reveal">
+        <span class="dialog-label">A booking your team lost last week</span>
+        <div class="dialog-line"><strong>Client</strong> Hi, do you also accept crypto payments?</div>
+        <div class="dialog-line"><strong>Your team</strong> No, unfortunately we don't at the moment...</div>
+        <div class="dialog-line lost"><strong>Client</strong> No problem, next time then. Thank you!</div>
+        <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--white-faint); font-size: 11px; color: var(--champagne); letter-spacing: 0.1em; font-style: italic;">"Next time" rarely comes. They booked somewhere else.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-inner">
+    <div class="section-tag">Pricing</div>
+    <h2>Simple pricing,<br><em>no surprises</em></h2>
+    <p style="font-size: 13px; line-height: 2; color: var(--white-dim); margin-top: 16px; max-width: 520px;">Every business is different. Volume, settlement currency, integration complexity — let's talk through your setup and find what works for you.</p>
+
+    <div class="pricing-grid reveal">
+      <div class="pricing-card">
+        <div class="pricing-title">Standard</div>
+        <p class="pricing-desc">For businesses getting started with crypto payments. Simple integration, full compliance, fiat settlement included.</p>
+        <div class="pricing-price"><sup>from</sup>1<sub>% per transaction</sub></div>
+        <ul class="pricing-features">
+          <li>USDC, ETH, BTC accepted</li>
+          <li>T+1 fiat settlement (EUR, USD, AED)</li>
+          <li>Real-time AML & sanctions screening</li>
+          <li>Fiat invoice per transaction</li>
+          <li>Onboarding within 24 hours</li>
+        </ul>
+        <a href="#contact" class="btn-ghost" style="display: block; text-align: center;">Discuss Your Needs</a>
+        <p class="pricing-cta-note">Volume discounts available — let's talk.</p>
+      </div>
+
+      <div class="pricing-card featured">
+        <div class="pricing-title">High Volume</div>
+        <p class="pricing-desc">For established businesses with regular crypto payment volume. Custom rates, priority support, and dedicated account management.</p>
+        <div class="pricing-price" style="color: var(--champagne-light);">Custom</div>
+        <ul class="pricing-features">
+          <li>Everything in Standard</li>
+          <li>Negotiated rate based on volume</li>
+          <li>Priority settlement options</li>
+          <li>Dedicated account manager</li>
+          <li>Multi-currency support</li>
+          <li>API integration support</li>
+        </ul>
+        <a href="#contact" class="btn-primary" style="display: block; text-align: center; padding: 16px;">Let's Talk</a>
+        <p class="pricing-cta-note">Most of our founding merchants are on custom plans.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WAITLIST -->
+<section id="waitlist">
+  <div class="waitlist-inner">
+    <div class="section-tag" style="justify-content: center;">Early Access</div>
+    <h2>Start accepting crypto<br><em>before your competitors do</em></h2>
+    <p style="font-size: 13px; line-height: 2; color: var(--white-dim); margin-top: 20px;">We are onboarding our first merchant partners now. Early access businesses receive priority integration support and locked-in rates.</p>
+
+    <div class="waitlist-form" id="waitlistForm">
+      <div class="form-row">
+        <input type="text" placeholder="Your Name" required>
+        <input type="email" placeholder="Business Email" required>
+      </div>
+      <div class="form-row">
+        <input type="text" placeholder="Business Name" required>
+        <select>
+          <option value="" disabled selected>Business Type</option>
+          <option>Hotel / Villa / Resort</option>
+          <option>Yacht / Boat Charter</option>
+          <option>Car / Supercar Rental</option>
+          <option>Private Aviation</option>
+          <option>Luxury Retail / Jewellery</option>
+          <option>Members Club / Experience</option>
+          <option>Other Luxury Service</option>
+        </select>
+      </div>
+      <input type="text" placeholder="Estimated Monthly Transaction Volume (€)">
+      <button class="btn-primary" onclick="submitWaitlist(event)" style="width: 100%; padding: 18px;">Request Early Access</button>
+      <p class="form-note">We will respond within 48 hours. No commitment required.</p>
+    </div>
+
+    <div class="form-success" id="waitlistSuccess">
+      <p>Your request has been received.</p>
+      <p style="font-size: 14px; color: var(--white-dim); margin-top: 12px; font-family: 'Montserrat', sans-serif; font-size: 11px; letter-spacing: 0.1em;">We'll be in touch within 48 hours.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-inner">
+    <div class="contact-grid">
+      <div class="contact-info reveal">
+        <div class="section-tag">Contact</div>
+        <h2>Let's talk<br><em>revenue</em></h2>
+        <p>Have questions before committing? Want to understand how Vaulta integrates with your existing setup? Reach out directly — a real person responds.</p>
+        <span class="contact-detail">Registered — <strong>United Arab Emirates</strong></span>
+        <span class="contact-detail">Response time — <strong>Within 48 hours</strong></span>
+        <span class="contact-detail">Onboarding — <strong>Within 24 hours of agreement</strong></span>
+      </div>
+
+      <div class="reveal">
+        <div class="contact-form" id="contactForm">
+          <div class="form-row">
+            <input type="text" placeholder="Your Name" required>
+            <input type="email" placeholder="Email Address" required>
+          </div>
+          <input type="text" placeholder="Company & Role">
+          <textarea placeholder="Your message — what would you like to know?"></textarea>
+          <button class="btn-primary" onclick="submitContact(event)" style="width: 100%; padding: 18px;">Send Message</button>
+        </div>
+        <div class="form-success" id="contactSuccess">
+          <p>Message received.</p>
+          <p style="font-size: 11px; color: var(--white-dim); margin-top: 12px; font-family: 'Montserrat', sans-serif; letter-spacing: 0.1em;">We'll be in touch shortly.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TERMS -->
+<section id="terms">
+  <div class="section-inner">
+    <div class="section-tag">Legal</div>
+    <h2>Terms of <em>Service</em></h2>
+
+    <div class="terms-body reveal">
+      <h3>1. Acceptance of Terms</h3>
+      <p>By accessing or using Vaulta's services, you agree to be bound by these Terms of Service. If you do not agree to these terms, you may not use our services. These terms apply to all merchants, partners, and users of the Vaulta platform.</p>
+
+      <h3>2. Service Description</h3>
+      <p>Vaulta provides a cryptocurrency payment processing and fiat settlement service for business merchants. We facilitate the conversion of cryptocurrency payments received from end customers into fiat currency (EUR, USD, AED) and settlement to the merchant's designated bank account. Vaulta does not provide financial advice, investment services, or custody services.</p>
+
+      <h3>3. Merchant Eligibility & KYC</h3>
+      <p>Merchants must complete our Know Your Customer (KYC) and Know Your Business (KYB) verification process before accessing the service. We reserve the right to refuse onboarding to any business without providing a reason. Merchants must be legally incorporated entities operating in jurisdictions where our services are permitted.</p>
+
+      <h3>4. Compliance & AML</h3>
+      <p>All transactions processed through Vaulta are screened against international sanctions databases and AML frameworks. Vaulta complies with applicable anti-money laundering regulations. Transactions flagged during screening may be paused, rejected, or reported to relevant authorities as required by law. Merchants must not knowingly facilitate transactions from sanctioned individuals or entities.</p>
+
+      <h3>5. Fees & Settlement</h3>
+      <p>Vaulta charges a flat fee of 1% per processed transaction. Settlement to merchant accounts occurs on a T+1 basis (next business day) unless otherwise agreed. All fees are deducted at the point of settlement. Vaulta reserves the right to adjust fees with 30 days written notice to active merchants.</p>
+
+      <h3>6. Supported Assets</h3>
+      <p>Vaulta currently supports USDC, ETH, and BTC. Support for additional assets may be added over time. Merchants will be notified of any changes to supported assets with reasonable notice.</p>
+
+      <h3>7. Limitation of Liability</h3>
+      <p>Vaulta's total liability to any merchant for any claim arising from the use of our services shall not exceed the total fees paid by that merchant in the three months preceding the claim. Vaulta is not liable for losses arising from blockchain network delays, exchange rate fluctuations between transaction initiation and settlement, or force majeure events.</p>
+
+      <h3>8. Termination</h3>
+      <p>Either party may terminate the merchant agreement with 14 days written notice. Vaulta reserves the right to suspend or terminate access immediately in cases of suspected fraud, regulatory requirement, or material breach of these terms.</p>
+
+      <h3>9. Governing Law</h3>
+      <p>These terms are governed by the laws of the United Arab Emirates. Any disputes shall be subject to the exclusive jurisdiction of the courts of the UAE.</p>
+
+      <h3>10. Amendments</h3>
+      <p>Vaulta reserves the right to amend these terms at any time. Continued use of the service following notification of changes constitutes acceptance of the revised terms. Last updated: 2025.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-copy">© 2025 Vaulta. United Arab Emirates. All rights reserved.</span>
+  <div class="footer-links">
+    <a href="#how">How It Works</a>
+    <a href="#cases">Business Cases</a>
+    <a href="#about">About</a>
+    <a href="#terms">Terms</a>
+    <a href="#contact">Contact</a>
+  </div>
+</footer>
+
+<script>
+  // Nav scroll
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // Reveal on scroll
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 80);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+
+  // EmailJS init
+  emailjs.init(EMAILJS_PUBLIC_KEY);
+
+  function getVal(id) {
+    const el = document.getElementById(id);
+    return el ? el.value : '';
+  }
+
+  function submitWaitlist(e) {
+    e.preventDefault();
+    const btn = e.target;
+    btn.textContent = 'Sending...';
+    btn.disabled = true;
+
+    const params = {
+      form_type: 'Early Access Request',
+      name: document.querySelector('#waitlistForm input[placeholder="Your Name"]').value,
+      email: document.querySelector('#waitlistForm input[placeholder="Business Email"]').value,
+      business_name: document.querySelector('#waitlistForm input[placeholder="Business Name"]').value,
+      business_type: document.querySelector('#waitlistForm select').value,
+      volume: document.querySelector('#waitlistForm input[placeholder="Estimated Monthly Transaction Volume (€)"]').value,
+      message: 'Early access request from waitlist form.'
+    };
+
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params)
+      .then(() => {
+        document.getElementById('waitlistForm').style.display = 'none';
+        document.getElementById('waitlistSuccess').classList.add('show');
+      })
+      .catch(() => {
+        btn.textContent = 'Request Early Access';
+        btn.disabled = false;
+        alert('Something went wrong. Please try again or refresh the page.');
+      });
+  }
+
+  function submitContact(e) {
+    e.preventDefault();
+    const btn = e.target;
+    btn.textContent = 'Sending...';
+    btn.disabled = true;
+
+    const inputs = document.querySelectorAll('#contactForm input, #contactForm textarea');
+    const params = {
+      form_type: 'Contact Form',
+      name: inputs[0].value,
+      email: inputs[1].value,
+      business_name: inputs[2].value,
+      message: inputs[3].value
+    };
+
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params)
+      .then(() => {
+        document.getElementById('contactForm').style.display = 'none';
+        document.getElementById('contactSuccess').classList.add('show');
+      })
+      .catch(() => {
+        btn.textContent = 'Send Message';
+        btn.disabled = false;
+        alert('Something went wrong. Please try again.');
+      });
+  }
+</script>
+</body>
+</html>
